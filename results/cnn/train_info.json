@@ -1,0 +1,12 @@
+{
+  "model": "cnn",
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "trainable_params": 103361,
+  "epochs_ran": 3,
+  "best_val_f1": 0.998172818178798,
+  "training_seconds": 111.58086450000155,
+  "batch_size": 256,
+  "learning_rate": 0.001,
+  "seed": 42
+}

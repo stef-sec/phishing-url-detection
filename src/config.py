@@ -45,6 +45,18 @@ TEST_CSV = PROCESSED_DIR / "test.csv"
 VOCAB_PATH = PROCESSED_DIR / "vocab.json"
 META_PATH = PROCESSED_DIR / "meta.json"
 
-# Domyślne parametry DataLoader (używane później w train.py)
+# Domyślne parametry DataLoader / treningu (wspólne dla 3 modeli)
 BATCH_SIZE = 256
 NUM_WORKERS = 0  # na Windows bezpieczniej 0
+
+EMBEDDING_DIM = 64
+CNN_NUM_FILTERS = 128
+CNN_KERNEL_SIZES = (3, 4, 5)
+LSTM_HIDDEN_DIM = 64
+DROPOUT = 0.3
+LEARNING_RATE = 1e-3
+NUM_EPOCHS = 10
+EARLY_STOPPING_PATIENCE = 3
+
+# Nazwy wspieranych modeli
+MODEL_NAMES = ("cnn", "bilstm", "cnn_bilstm")

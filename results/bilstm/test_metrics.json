@@ -1,0 +1,19 @@
+{
+  "model": "bilstm",
+  "test_loss": 0.011732930047572523,
+  "metrics": {
+    "accuracy": 0.9979323627712003,
+    "precision": 1.0,
+    "recall": 0.9951585090860857,
+    "f1": 0.9975733803144633,
+    "roc_auc": 0.9988736868986563
+  },
+  "confusion": {
+    "tn": 20228,
+    "fp": 0,
+    "fn": 73,
+    "tp": 15005
+  },
+  "checkpoint_epoch": 3,
+  "checkpoint_val_f1": 0.998006379585327
+}

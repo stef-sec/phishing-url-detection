@@ -1,0 +1,23 @@
+Example inference output (Moodle sample)
+
+Command:
+python infer.py --model cnn --url "https://www.wikipedia.org"
+
+Output:
+URL: https://www.wikipedia.org
+Model: cnn
+Prediction: Legitimate URL
+Confidence: 100.0%
+P(phishing) = 0.0000
+Note: confidence is the model probability, not a guarantee that the website is safe.
+
+Command:
+python infer.py --model cnn --url "http://www.teramill.com"
+
+Output:
+URL: http://www.teramill.com
+Model: cnn
+Prediction: Phishing URL
+Confidence: 100.0%
+P(phishing) = 1.0000
+Note: confidence is the model probability, not a guarantee that the website is safe.

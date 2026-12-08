@@ -1,0 +1,40 @@
+{
+  "models": [
+    {
+      "model": "cnn",
+      "accuracy": 0.9980456579618195,
+      "precision": 0.9997336352134247,
+      "recall": 0.995689083432816,
+      "f1": 0.9977072603422495,
+      "roc_auc": 0.9989726417159803,
+      "fp": 4,
+      "fn": 65,
+      "training_seconds": 111.58086450000155,
+      "trainable_params": 103361
+    },
+    {
+      "model": "bilstm",
+      "accuracy": 0.9979323627712003,
+      "precision": 1.0,
+      "recall": 0.9951585090860857,
+      "f1": 0.9975733803144633,
+      "roc_auc": 0.9988736868986563,
+      "fp": 0,
+      "fn": 73,
+      "training_seconds": 128.69124569999985,
+      "trainable_params": 70977
+    },
+    {
+      "model": "cnn_bilstm",
+      "accuracy": 0.9981589531524386,
+      "precision": 0.9998002530128504,
+      "recall": 0.9958880488128399,
+      "f1": 0.9978403163105958,
+      "roc_auc": 0.9989608875322189,
+      "fp": 3,
+      "fn": 62,
+      "training_seconds": 545.2031324,
+      "trainable_params": 333505
+    }
+  ]
+}

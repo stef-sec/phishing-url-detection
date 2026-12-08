@@ -24,9 +24,10 @@ Phishing often relies on deceptive links that lead users to fraudulent sites. A 
 
 ```bash
 python download_data.py
+python prepare_data.py
 ```
 
-*(Script will be added in the next development stage.)*
+This downloads PhiUSIIL into `data/raw/` (gitignored) and writes train/val/test splits plus `vocab.json` into `data/processed/`.
 
 ## Technologies
 
@@ -53,7 +54,8 @@ phishing-url-detection/
 ├── src/                   # preprocessing, dataset, metrics, config
 ├── results/               # per-model metrics, plots, checkpoints
 ├── report/                # university report drafts
-├── download_data.py       # Stage 3
+├── download_data.py       # download PhiUSIIL from UCI
+├── prepare_data.py        # clean, split, build character vocab
 ├── train.py               # Stage 4
 ├── evaluate.py            # Stage 4–5
 ├── infer.py               # Stage 6
@@ -94,10 +96,18 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 
 CPU-only execution remains supported if CUDA is unavailable.
 
-## Usage (planned commands)
+## Usage
+
+### Data preparation (Stage 3)
 
 ```bash
 python download_data.py
+python prepare_data.py
+```
+
+### Training / evaluation / inference (later stages)
+
+```bash
 python train.py --model cnn
 python train.py --model bilstm
 python train.py --model cnn_bilstm

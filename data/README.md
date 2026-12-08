@@ -15,11 +15,15 @@ Do **not** commit the full CSV to GitHub/Moodle.
 
 ```bash
 python download_data.py
+python prepare_data.py
 ```
 
-Expected local file after download:
+Expected local files:
 
-- `data/raw/PhiUSIIL_Phishing_URL_Dataset.csv` (~54 MB)
+- `data/raw/PhiUSIIL_Phishing_URL_Dataset.csv` (~54 MB, gitignored)
+- `data/processed/train.csv`, `val.csv`, `test.csv` (gitignored)
+- `data/processed/vocab.json`, `meta.json` (gitignored)
+- `data/sample_urls.csv` (small Moodle example, committed)
 
 ZIP URL used by the project:
 
@@ -83,16 +87,18 @@ Checked on the official UCI CSV:
 - Some domains repeat often (e.g. `ipfs.io`, `docs.google.com`)
 - **Limitation:** a random URL-level split may put similar domains into both train and test (domain leakage). For this course project we use a stratified URL split and discuss this limitation in the report.
 
-## Planned preprocessing (for Stage 3)
+## Preprocessing (implemented)
+
+Implemented in `src/preprocessing.py` / `prepare_data.py`:
 
 1. Load CSV, keep `URL` + `label`
 2. Drop missing/empty/invalid rows
 3. Drop exact duplicate URLs
 4. Remap labels to `0=legitimate`, `1=phishing`
 5. Analyze class balance
-6. Build character vocabulary from the **training** split only
-7. Encode characters → integers, pad/truncate to `max_len=200`
-8. Stratified split **70% / 15% / 15%**, `random_seed=42` (same split for all three models)
+6. Stratified split **70% / 15% / 15%**, `random_seed=42`
+7. Build character vocabulary from the **training** split only
+8. Encode characters → integers, pad/truncate to `max_len=200` (in `UrlDataset`)
 
 ## Citation
 

@@ -1,0 +1,10 @@
+# Python 3.12 recommended (3.11 also OK)
+# PyTorch: CPU wheel from PyPI, or CUDA wheel (see README):
+#   pip install --upgrade torch --index-url https://download.pytorch.org/whl/cu124
+torch>=2.2.0
+pandas>=2.0.0
+numpy>=1.24.0
+scikit-learn>=1.3.0
+matplotlib>=3.7.0
+tqdm>=4.66.0
+requests>=2.31.0

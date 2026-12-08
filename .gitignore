@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project: large data and trained artifacts (do not commit)
+data/raw/
+data/processed/
+!data/sample_urls.csv
+!data/README.md
+results/**/*.pt
+results/**/*.pth
+results/**/*.ckpt
+*.pt
+*.pth
+*.ckpt

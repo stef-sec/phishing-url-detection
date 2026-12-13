@@ -22,13 +22,11 @@ from urllib.request import urlretrieve
 
 from src.config import MODEL_NAMES, RESULTS_DIR
 
-# Placeholder: replace with your GitHub Release asset URL after uploading weights.
-MODEL_ARCHIVE_URL: Optional[str] = None
-# Example:
-# MODEL_ARCHIVE_URL = (
-#     "https://github.com/<user>/phishing-url-detection/releases/download/"
-#     "v1.0/pretrained_models.zip"
-# )
+# Direct GitHub Release asset URL for pretrained weights ZIP.
+MODEL_ARCHIVE_URL: Optional[str] = (
+    "https://github.com/stef-sec/phishing-url-detection/releases/download/"
+    "v1.0/pretrained_models.zip"
+)
 
 ARCHIVE_PATH = RESULTS_DIR / "_download" / "pretrained_models.zip"
 

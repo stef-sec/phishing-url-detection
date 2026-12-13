@@ -43,20 +43,33 @@ def parse_args() -> argparse.Namespace:
         default=0.5,
         help="Decision threshold on P(phishing)",
     )
+    parser.add_argument(
+        "--allow-unsafe-load",
+        action="store_true",
+        help="Allow torch.load(weights_only=False) for a trusted legacy checkpoint",
+    )
     return parser.parse_args()
 
 
-def load_model(model_name: str, device: torch.device):
+def load_model(model_name: str, device: torch.device, allow_unsafe: bool = False):
     ckpt_path = RESULTS_DIR / model_name / "best_model.pt"
     if not ckpt_path.exists():
         raise FileNotFoundError(
             f"Missing model: {ckpt_path}\nRun: python train.py --model {model_name}"
         )
     vocab = load_vocab()
-    checkpoint = load_checkpoint(ckpt_path, map_location=device)
+    checkpoint = load_checkpoint(
+        ckpt_path, map_location=device, allow_unsafe=allow_unsafe
+    )
     verify_checkpoint_vocab(checkpoint, vocab)
     model = build_model(model_name, vocab_size=checkpoint["vocab_size"]).to(device)
-    model.load_state_dict(checkpoint["model_state"])
+    try:
+        model.load_state_dict(checkpoint["model_state"])
+    except (KeyError, RuntimeError) as exc:
+        raise ValueError(
+            f"Checkpoint {ckpt_path} does not match the {model_name} architecture: "
+            f"{exc}\nRe-download (python download_model.py) or retrain."
+        ) from exc
     model.eval()
     return model, vocab
 
@@ -127,7 +140,7 @@ def main() -> int:
 
     device = get_device()
     try:
-        model, vocab = load_model(args.model, device)
+        model, vocab = load_model(args.model, device, args.allow_unsafe_load)
     except (FileNotFoundError, ValueError) as exc:
         print(str(exc))
         return 1

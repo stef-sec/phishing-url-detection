@@ -11,7 +11,8 @@
       "fn": 35,
       "training_seconds": 100.83693830000084,
       "trainable_params": 102977,
-      "epochs_ran": 4
+      "epochs_ran": 4,
+      "best_epoch": 1
     },
     {
       "model": "bilstm",
@@ -24,7 +25,8 @@
       "fn": 32,
       "training_seconds": 428.13040759999967,
       "trainable_params": 70593,
-      "epochs_ran": 10
+      "epochs_ran": 10,
+      "best_epoch": 9
     },
     {
       "model": "cnn_bilstm",
@@ -37,7 +39,8 @@
       "fn": 29,
       "training_seconds": 558.2676596000001,
       "trainable_params": 333121,
-      "epochs_ran": 9
+      "epochs_ran": 9,
+      "best_epoch": 6
     },
     {
       "model": "baseline",
@@ -50,7 +53,8 @@
       "fn": 82,
       "training_seconds": 18.21571210000002,
       "trainable_params": 100001,
-      "epochs_ran": 1
+      "epochs_ran": null,
+      "best_epoch": null
     }
   ]
 }

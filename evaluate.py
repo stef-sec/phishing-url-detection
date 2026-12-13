@@ -29,6 +29,11 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Evaluate model on test set")
     parser.add_argument("--model", type=str, required=True, choices=MODEL_NAMES)
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
+    parser.add_argument(
+        "--allow-unsafe-load",
+        action="store_true",
+        help="Allow torch.load(weights_only=False) for a trusted legacy checkpoint",
+    )
     return parser.parse_args()
 
 
@@ -46,12 +51,18 @@ def main() -> int:
         return 1
 
     device = get_device()
-    vocab = load_vocab()
-    checkpoint = load_checkpoint(ckpt_path, map_location=device)
-    verify_checkpoint_vocab(checkpoint, vocab)
-
-    model = build_model(args.model, vocab_size=checkpoint["vocab_size"]).to(device)
-    model.load_state_dict(checkpoint["model_state"])
+    try:
+        vocab = load_vocab()
+        checkpoint = load_checkpoint(
+            ckpt_path, map_location=device, allow_unsafe=args.allow_unsafe_load
+        )
+        verify_checkpoint_vocab(checkpoint, vocab)
+        model = build_model(args.model, vocab_size=checkpoint["vocab_size"]).to(device)
+        model.load_state_dict(checkpoint["model_state"])
+    except (FileNotFoundError, ValueError, KeyError, RuntimeError) as exc:
+        print(f"Cannot load model '{args.model}' from {ckpt_path}:")
+        print(str(exc))
+        return 1
     model.eval()
 
     test_loader = create_dataloader(

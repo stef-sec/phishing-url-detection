@@ -27,4 +27,4 @@ Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $zipPath
 Remove-Item $staging -Recurse -Force
 
 Write-Host "Created: $zipPath"
-Write-Host "Upload this ZIP to a GitHub Release, then set MODEL_ARCHIVE_URL in download_model.py"
+Write-Host "Attach this ZIP to GitHub Release v1.0 (asset name: pretrained_models.zip); download_model.py fetches it from there."

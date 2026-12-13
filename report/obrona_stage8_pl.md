@@ -74,8 +74,8 @@ Wynik: `2.6.0+cu124 True` — CUDA działa.
 4. `python evaluate.py --model bilstm` — OK  
 5. `ls results\cnn` / `ls results\bilstm` — sprawdzenie artefaktów  
 6. `python compare_models.py` — porównanie (uwaga: hybrid miał starsze pełne wyniki)  
-7. `python infer.py --model cnn --url "https://www.wikipedia.org"` → Legitimate  
-8. `python infer.py --model cnn --url "http://www.teramill.com"` → Phishing  
+7. `python infer.py --model cnn --url "https://www.siammongkol.com"` → Legitimate (P(phishing) = 0.0013; URL z `data/sample_urls.csv`)  
+8. `python infer.py --model cnn --url "http://www.t8.wubmh.com"` → Phishing (P(phishing) = 1.0000; URL z `data/sample_urls.csv`)  
 9. `git status --short` — kontrola plików przed commitem
 
 ### Wniosek do obrony
@@ -107,8 +107,9 @@ Jeśli `data/processed/` już istnieje — **nie trzeba** powtarzać.
 ### C. Demo bez treningu (zalecane na obronie)
 ```powershell
 python download_model.py
-python infer.py --model cnn --url "https://www.wikipedia.org"
-python infer.py --model cnn --url "http://www.teramill.com"
+python infer.py --model cnn --url "https://www.siammongkol.com"
+python infer.py --model cnn --url "http://www.t8.wubmh.com"
+python infer.py --model cnn --input data/sample_urls.csv --output data/sample_output.csv
 python evaluate.py --model cnn
 python compare_models.py
 ```
@@ -191,7 +192,9 @@ python train.py --model cnn --epochs 3
 |---------------|------|
 | `data/README.md` | Źródło, licencja, audit zbioru |
 | `data/sample_urls.csv` | Mały przykład wejścia (Moodle) |
-| `data/sample_infer_output.txt` | Przykład wyjścia inference |
+| `data/sample_infer_output.txt` | Przykład wyjścia `infer.py --url` (2 URL z `sample_urls.csv`) |
+| `data/sample_output.csv` | Wynik `infer.py --input data/sample_urls.csv` |
+| `analysis/dataset_bias.py` | Analiza biasu zbioru (końcowy `/`, `http://`) |
 | `data/raw/` | Pełny CSV (lokalnie, nie do gita) |
 | `data/processed/` | train/val/test + vocab (lokalnie) |
 
@@ -213,7 +216,7 @@ python train.py --model cnn --epochs 3
 | Plik | Rola |
 |------|------|
 | `obrona_stage8_pl.md` | Ten dokument — obrona |
-| `sprawozdanie_outline_pl.md` | Zarys sprawozdania |
+| `sprawozdanie_pl.md` | Sprawozdanie (pełny opis algorytmu, wyniki, ograniczenia) |
 | `defense_notes_ru.md` | Krótka ściąga po rosyjsku |
 
 ---
@@ -297,7 +300,9 @@ To można powiedzieć tak:
 > Najlepszy recall ma hybryda (FN=29), ale CNN jest najlepszym kompromisem praktycznym, bo uczy się najszybciej.  
 > Hybryda daje tylko niewielką poprawę, a jest wolniejsza i większa.  
 > Baseline TF-IDF jest mocny, lecz słabszy w recall.  
-> Wysokie metryki trzeba interpretować ostrożnie: możliwy jest domain leakage, a detekcja tylko po URL nie gwarantuje bezpieczeństwa strony.”
+> Wysokie metryki trzeba interpretować ostrożnie: zbiór ma skróty (końcowy `/` i `http://` zawsze oznaczają phishing), możliwy jest domain leakage, a detekcja tylko po URL nie gwarantuje bezpieczeństwa strony.”
+
+Epoki: CNN wykonał 4 epoki, ale zapisany checkpoint pochodzi z 1. epoki (najlepszy val F1); BiLSTM 10 epok (checkpoint z 9.), hybryda 9 epok (checkpoint z 6.). Baseline nie ma epok („-”), a jego 100 001 parametrów to 100 000 wag regresji logistycznej + bias.
 
 ---
 
@@ -307,7 +312,14 @@ To można powiedzieć tak:
 2. Predykcja „Legitimate” ≠ strona jest bezpieczna.  
 3. Zbiór może się starzeć (nowe techniki phishingu).  
 4. Możliwe FP/FN.  
-5. Split na poziomie URL może umieszczać podobne domeny w train i test.
+5. Split na poziomie URL może umieszczać podobne domeny w train i test.  
+6. Bias zbioru: wszystkie URL-e zakończone `/` (34 725) i wszystkie z `http://` (49 929) są phishingiem (`analysis/dataset_bias.py`) — modele uczą się tych skrótów.
+
+### Pytanie: „Dlaczego `https://www.wikipedia.org/` jest klasyfikowany jako phishing?”
+
+> „To efekt biasu zbioru PhiUSIIL, czyli shortcut learning. Po czyszczeniu każdy URL kończący się na `/` (34 725 adresów) ma etykietę phishing, a żaden legalny URL w zbiorze nie kończy się ukośnikiem. Modele nauczyły się, że `/` na końcu oznacza phishing.  
+> Rzeczywiste wyniki `infer.py`: dla `https://www.wikipedia.org/` P(phishing) = 0,7481 (CNN), 0,9899 (BiLSTM), 0,9979 (hybryda), a dla `https://www.wikipedia.org` bez ukośnika tylko 0,0004 / 0,0002 / 0,0002.  
+> Podobnie każdy URL z `http://` w zbiorze jest phishingiem. Dlatego ~99,9% na teście to wynik na rozkładzie PhiUSIIL, a nie gwarancja generalizacji. Poprawka: normalizacja końcowego `/` i schematu przed treningiem albo test na innym zbiorze.”
 
 ---
 
@@ -338,8 +350,9 @@ To można powiedzieć tak:
 
 ```powershell
 .\.venv\Scripts\activate
-python infer.py --model cnn --url "https://www.wikipedia.org"
-python infer.py --model cnn --url "http://www.teramill.com"
+python infer.py --model cnn --url "https://www.siammongkol.com"
+python infer.py --model cnn --url "http://www.t8.wubmh.com"
+python analysis/dataset_bias.py
 python evaluate.py --model cnn
 python compare_models.py
 ```

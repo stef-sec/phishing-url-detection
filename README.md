@@ -55,7 +55,8 @@ phishing-url-detection/
 ├── models/               # cnn.py, bilstm.py, cnn_bilstm.py
 ├── src/                  # preprocessing, dataset, metrics, config
 ├── results/              # metrics/plots; *.pt gitignored
-├── report/               # university report / defense notes
+├── report/               # sprawozdanie_pl.md (report), defense notes
+├── analysis/             # dataset_bias.py (URL-format shortcuts)
 ├── download_data.py
 ├── prepare_data.py
 ├── train.py
@@ -108,20 +109,16 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 
 ## Download pretrained weights
 
-Weights (`.pt`) are not stored in git.
+Weights (`.pt`) are not stored in git. They are published as `pretrained_models.zip` in
+[GitHub Release v1.0](https://github.com/stef-sec/phishing-url-detection/releases/tag/v1.0).
 
-1. Pack local checkpoints:
-```powershell
-.\pack_models.ps1
-```
-2. Upload `pretrained_models.zip` to a GitHub Release.
-3. Set `MODEL_ARCHIVE_URL` in `download_model.py` to the direct asset URL.
-4. Run:
 ```bash
-python download_model.py
+python download_model.py                 # downloads weights from Release v1.0
+python download_model.py --keep-archive  # same, but keeps results/_download/pretrained_models.zip
 ```
 
-Expected archive layout:
+`download_model.py` extracts `results/<model>/best_model.pt` for all three models and deletes the
+downloaded ZIP afterwards (unless `--keep-archive`). Archive layout:
 
 ```text
 cnn/best_model.pt
@@ -129,7 +126,11 @@ bilstm/best_model.pt
 cnn_bilstm/best_model.pt
 ```
 
-Until the URL is set, train locally with `train.py` or `run_all.ps1` / `run_all.sh`.
+Maintainers: `.\pack_models.ps1` builds this ZIP from local checkpoints for a new release.
+
+Checkpoints are loaded with `torch.load(weights_only=True)`. If loading fails, `evaluate.py` / `infer.py`
+print the file path and exit with code 1 (re-download or retrain). `--allow-unsafe-load` enables
+`weights_only=False` and should be used only for a trusted legacy checkpoint.
 
 ## Usage
 
@@ -174,7 +175,10 @@ Source of truth: [`results/comparison_table.md`](results/comparison_table.md) (g
 | cnn | 0.9990 | 1.0000 | 0.9976 | 0.9988 | 0.9993 | 0 | 35 | 100.8 | 102,977 | 4 |
 | bilstm | 0.9991 | 1.0000 | 0.9978 | 0.9989 | 0.9995 | 0 | 32 | 428.1 | 70,593 | 10 |
 | cnn_bilstm | 0.9991 | 0.9999 | 0.9980 | 0.9990 | 0.9995 | 1 | 29 | 558.3 | 333,121 | 9 |
-| baseline | 0.9976 | 1.0000 | 0.9944 | 0.9972 | 0.9991 | 0 | 82 | 18.2 | 100,001 | 1 |
+| baseline | 0.9976 | 1.0000 | 0.9944 | 0.9972 | 0.9991 | 0 | 82 | 18.2 | 100,001 | - |
+
+- **Epochs** = number of epochs actually run (early stopping on val F1, patience 3), not the epoch of the saved checkpoint. Best-val-F1 checkpoint epoch: cnn: 1, bilstm: 9, cnn_bilstm: 6.
+- **Params** for `baseline` = weights of the logistic regression (one per TF-IDF feature) + 1 bias; Epochs `-` because the model is fitted by the solver, not trained in epochs.
 
 ### Short interpretation
 
@@ -183,7 +187,9 @@ Source of truth: [`results/comparison_table.md`](results/comparison_table.md) (g
 - **CNN** is the best speed/quality trade-off (~101 s vs ~558 s for the hybrid).
 - Hybrid helps only slightly vs CNN/BiLSTM; it is larger and slower.
 - TF-IDF baseline is strong but weaker on recall (FN = 82).
-- High scores may still reflect dataset patterns; URL-only detection is not a production guarantee.
+- High scores partly reflect dataset shortcuts (trailing `/`, `http://`), see [Dataset bias](#dataset-bias--shortcut-learning).
+
+Full report (Polish): [`report/sprawozdanie_pl.md`](report/sprawozdanie_pl.md).
 
 Plots: `results/*/confusion_matrix.png`, `results/comparison/`.
 
@@ -201,6 +207,29 @@ Plots: `results/*/confusion_matrix.png`, `results/comparison/`.
 - Possible false positives / false negatives
 - Near-duplicate removal reduces but does not eliminate all domain leakage
 - High in-dataset scores do not prove production robustness
+
+### Dataset bias / shortcut learning
+
+In the cleaned PhiUSIIL data (train + val + test, 231,747 URLs) two surface features fully determine the label
+(computed by `python analysis/dataset_bias.py`):
+
+| Group | URLs | Phishing | Phishing share |
+|-------|------|----------|----------------|
+| ends with `/` | 34,725 | 34,725 | 100.00% |
+| does not end with `/` | 197,022 | 62,215 | 31.58% |
+| scheme `http://` | 49,929 | 49,929 | 100.00% |
+| scheme `https://` | 181,818 | 47,011 | 25.86% |
+
+The models learn these shortcuts. Real `infer.py` runs on the same site:
+
+| URL | cnn P(phishing) | bilstm P(phishing) | cnn_bilstm P(phishing) |
+|-----|-----------------|--------------------|------------------------|
+| `https://www.wikipedia.org/` | 0.7481 → Phishing | 0.9899 → Phishing | 0.9979 → Phishing |
+| `https://www.wikipedia.org` | 0.0004 → Legitimate | 0.0002 → Legitimate | 0.0002 → Legitimate |
+
+A single trailing slash flips the decision for a well-known legitimate site, so part of the ~99.9% test score
+reflects dataset artefacts rather than a general notion of phishing. Any `http://` URL is similarly pushed
+towards phishing. Results should be read as in-distribution performance on PhiUSIIL only.
 
 ## License / data attribution
 

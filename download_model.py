@@ -1,34 +1,47 @@
 """
 Download pretrained model weights into results/<model>/best_model.pt
 
-Set MODEL_ARCHIVE_URL to a GitHub Release ZIP (or any direct ZIP URL) that
-contains:
+Weights come from GitHub Release v1.0 (pretrained_models.zip), which contains:
     cnn/best_model.pt
     bilstm/best_model.pt
     cnn_bilstm/best_model.pt
 
+The downloaded ZIP is deleted after successful extraction unless
+--keep-archive is passed.
+
 Example:
     python download_model.py
+    python download_model.py --keep-archive
 """
 
 from __future__ import annotations
 
+import argparse
 import sys
 import zipfile
 from pathlib import Path
-from typing import Optional
 from urllib.error import URLError
 from urllib.request import urlretrieve
 
 from src.config import MODEL_NAMES, RESULTS_DIR
 
 # Direct GitHub Release asset URL for pretrained weights ZIP.
-MODEL_ARCHIVE_URL: Optional[str] = (
+MODEL_ARCHIVE_URL = (
     "https://github.com/stef-sec/phishing-url-detection/releases/download/"
     "v1.0/pretrained_models.zip"
 )
 
 ARCHIVE_PATH = RESULTS_DIR / "_download" / "pretrained_models.zip"
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Download pretrained weights")
+    parser.add_argument(
+        "--keep-archive",
+        action="store_true",
+        help=f"Keep the downloaded ZIP at {ARCHIVE_PATH}",
+    )
+    return parser.parse_args()
 
 
 def _progress(block_num: int, block_size: int, total_size: int) -> None:
@@ -73,7 +86,16 @@ def extract_weights(zip_path: Path, results_dir: Path) -> list[str]:
     return extracted
 
 
+def remove_archive(path: Path) -> None:
+    path.unlink(missing_ok=True)
+    try:
+        path.parent.rmdir()
+    except OSError:
+        pass  # directory not empty or already gone
+
+
 def main() -> int:
+    args = parse_args()
     print("=== Pretrained weights ===")
 
     # Always report what is already local
@@ -85,18 +107,6 @@ def main() -> int:
         else:
             print(f"[MISSING] {path}")
 
-    if not MODEL_ARCHIVE_URL:
-        print(
-            "\nERROR: MODEL_ARCHIVE_URL is not set in download_model.py.\n"
-            "Upload a ZIP with results/<model>/best_model.pt to a GitHub Release,\n"
-            "then set MODEL_ARCHIVE_URL to the direct download link.\n"
-            "Meanwhile you can train locally:\n"
-            "  python train.py --model cnn\n"
-            "  python train.py --model bilstm\n"
-            "  python train.py --model cnn_bilstm"
-        )
-        return 1
-
     try:
         download_archive(MODEL_ARCHIVE_URL, ARCHIVE_PATH)
         extracted = extract_weights(ARCHIVE_PATH, RESULTS_DIR)
@@ -107,6 +117,12 @@ def main() -> int:
     print("Extracted:")
     for path in extracted:
         print(f"  {path}")
+
+    if args.keep_archive:
+        print(f"Archive kept: {ARCHIVE_PATH}")
+    else:
+        remove_archive(ARCHIVE_PATH)
+        print(f"Removed archive: {ARCHIVE_PATH}")
     print("Done.")
     return 0
 

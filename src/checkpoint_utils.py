@@ -30,10 +30,40 @@ def verify_checkpoint_vocab(checkpoint: Dict[str, Any], vocab: Dict[str, int]) -
         )
 
 
-def load_checkpoint(path, map_location) -> Dict[str, Any]:
-    """Load checkpoint with weights_only=True when possible."""
+class CheckpointLoadError(ValueError):
+    """Raised when a checkpoint cannot be loaded safely."""
+
+
+def _short_reason(exc: Exception) -> str:
+    lines = str(exc).strip().splitlines()
+    return f"{type(exc).__name__}: {lines[0] if lines else ''}"
+
+
+def load_checkpoint(path, map_location, allow_unsafe: bool = False) -> Dict[str, Any]:
+    """
+    Load a checkpoint with torch.load(weights_only=True).
+
+    weights_only=False executes arbitrary pickle code, so it is used only when
+    the caller passes allow_unsafe=True (CLI flag --allow-unsafe-load) for a
+    trusted legacy file.
+    """
     try:
         return torch.load(path, map_location=map_location, weights_only=True)
-    except Exception:
-        # Older PyTorch / unexpected payload: fall back once, then verify vocab.
+    except Exception as exc:
+        if not allow_unsafe:
+            raise CheckpointLoadError(
+                f"Cannot load checkpoint safely (weights_only=True): {path}\n"
+                f"Reason: {_short_reason(exc)}\n"
+                "Re-download the weights (python download_model.py) or retrain "
+                "(python train.py --model <name>). For a trusted legacy "
+                "checkpoint only, rerun with --allow-unsafe-load."
+            ) from exc
+    try:
         return torch.load(path, map_location=map_location, weights_only=False)
+    except Exception as exc:
+        raise CheckpointLoadError(
+            f"Cannot load checkpoint: {path}\n"
+            f"Reason: {_short_reason(exc)}\n"
+            "Re-download the weights (python download_model.py) or retrain "
+            "(python train.py --model <name>)."
+        ) from exc

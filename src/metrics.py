@@ -150,6 +150,8 @@ def plot_loss_curves(
             linestyle="--",
         )
         ax2.set_ylabel("Val F1")
+        if history["val_f1"]:
+            ax2.set_ylim(min(history["val_f1"]) - 0.001, 1.0)
         lines1, labels1 = ax.get_legend_handles_labels()
         lines2, labels2 = ax2.get_legend_handles_labels()
         ax.legend(lines1 + lines2, labels1 + labels2, loc="best")

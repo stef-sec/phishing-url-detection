@@ -79,7 +79,7 @@ def main() -> int:
             "device": "cpu",
             "gpu_name": None,
             "trainable_params": int(x_train.shape[1]) + 1,
-            "epochs_ran": 1,
+            "epochs_ran": None,
             "best_val_f1": None,
             "training_seconds": elapsed,
             "batch_size": None,

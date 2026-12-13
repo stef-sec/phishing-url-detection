@@ -2,11 +2,12 @@
   "model": "bilstm",
   "device": "cuda",
   "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
-  "trainable_params": 70977,
-  "epochs_ran": 3,
-  "best_val_f1": 0.998006379585327,
-  "training_seconds": 128.69124569999985,
+  "trainable_params": 70593,
+  "epochs_ran": 10,
+  "best_val_f1": 0.998760671991187,
+  "training_seconds": 428.13040759999967,
   "batch_size": 256,
   "learning_rate": 0.001,
-  "seed": 42
+  "seed": 42,
+  "vocab_hash": "cc4edc227801608eec795f4b7b29a3c4d1ad8b877d29d9f46e8aac15b1812b51"
 }

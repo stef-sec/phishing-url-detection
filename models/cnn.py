@@ -1,8 +1,8 @@
 """
-1D CNN do klasyfikacji URL na poziomie znaków.
+1D CNN for character-level URL classification.
 
-Pomysł: lokalne wzorce znaków (np. fragmenty domeny, ścieżki)
-wykrywane przez filtry splotowe o różnych szerokościach.
+Idea: local character patterns (domain/path fragments) detected by
+convolutional filters with different kernel widths.
 """
 
 from __future__ import annotations
@@ -25,13 +25,13 @@ class CNNClassifier(nn.Module):
         pad_idx: int = 0,
     ) -> None:
         super().__init__()
+        self.pad_idx = pad_idx
+        self.kernel_sizes = tuple(kernel_sizes)
         self.embedding = nn.Embedding(
             num_embeddings=vocab_size,
             embedding_dim=embedding_dim,
             padding_idx=pad_idx,
         )
-
-        # Kilka równoległych Conv1d: różne rozmiary okna (n-gramy znaków)
         self.convs = nn.ModuleList(
             [
                 nn.Conv1d(
@@ -46,20 +46,23 @@ class CNNClassifier(nn.Module):
         self.fc = nn.Linear(num_filters * len(kernel_sizes), 1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # x: (batch, seq_len) -> emb: (batch, seq_len, emb_dim)
-        emb = self.embedding(x)
-        # Conv1d oczekuje (batch, channels, seq_len)
-        emb = emb.transpose(1, 2)
+        # x: (batch, seq_len)
+        lengths = (x != self.pad_idx).sum(dim=1)
+        emb = self.embedding(x).transpose(1, 2)  # (batch, emb_dim, seq_len)
 
-        # Dla każdego kernela: ReLU + global max pooling po długości sekwencji
         pooled = []
-        for conv in self.convs:
-            h = F.relu(conv(emb))
-            h = F.max_pool1d(h, kernel_size=h.shape[-1]).squeeze(-1)
-            pooled.append(h)
+        for conv, kernel_size in zip(self.convs, self.kernel_sizes):
+            h = F.relu(conv(emb))  # (batch, filters, L_out)
+            l_out = h.shape[-1]
+            # Valid window j requires indices [j, j+k) inside the real URL length
+            positions = torch.arange(l_out, device=x.device).unsqueeze(0)
+            valid_len = (lengths - kernel_size + 1).clamp(min=0).unsqueeze(1)
+            valid = positions < valid_len
+            h = h.masked_fill(~valid.unsqueeze(1), float("-inf"))
+            # If a sample is shorter than the kernel, fall back to zeros
+            finite = torch.isfinite(h).any(dim=-1, keepdim=True)
+            h = torch.where(finite, h, torch.zeros_like(h))
+            pooled.append(h.max(dim=-1).values)
 
-        features = torch.cat(pooled, dim=1)
-        features = self.dropout(features)
-        # Logit (bez sigmoid) — pasuje do BCEWithLogitsLoss
-        logits = self.fc(features).squeeze(-1)
-        return logits
+        features = self.dropout(torch.cat(pooled, dim=1))
+        return self.fc(features).squeeze(-1)

@@ -233,3 +233,7 @@ results/**/*.ckpt
 *.pt
 *.pth
 *.ckpt
+
+# Packed model archive (upload to Release, do not commit)
+pretrained_models.zip
+

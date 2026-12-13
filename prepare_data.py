@@ -1,7 +1,7 @@
 """
-Uruchamia pipeline preprocessingu i zapisuje artefakty w data/processed/.
+Run the preprocessing pipeline and save artifacts under data/processed/.
 
-Uruchomienie:
+Usage:
     python download_data.py
     python prepare_data.py
 """
@@ -15,7 +15,7 @@ from src.preprocessing import prepare_dataset
 
 
 def main() -> int:
-    print("=== Przygotowanie danych (clean + split + vocab) ===")
+    print("=== Data preparation (clean + near-dedupe + split + vocab) ===")
     try:
         meta = prepare_dataset()
     except FileNotFoundError as exc:
@@ -23,7 +23,7 @@ def main() -> int:
         return 1
 
     print()
-    print("Podsumowanie meta.json:")
+    print("meta.json summary:")
     print(json.dumps(meta, ensure_ascii=False, indent=2))
     return 0
 

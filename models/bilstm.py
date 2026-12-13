@@ -1,8 +1,8 @@
 """
-Bidirectional LSTM do klasyfikacji URL.
+Bidirectional LSTM for URL classification.
 
-Pomysł: model czyta sekwencję znaków w obu kierunkach
-i buduje reprezentację zależności sekwencyjnych w URL.
+Idea: read the character sequence in both directions and build a
+representation of sequential dependencies in the URL.
 """
 
 from __future__ import annotations
@@ -36,12 +36,9 @@ class BiLSTMClassifier(nn.Module):
             bidirectional=True,
         )
         self.dropout = nn.Dropout(dropout)
-        # Bidirectional => 2 * hidden_dim
         self.fc = nn.Linear(hidden_dim * 2, 1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # x: (batch, seq_len)
-        # Długości bez paddingu — ważne, żeby LSTM nie „uczył się” z zer
         lengths = (x != self.pad_idx).sum(dim=1).cpu()
         lengths = torch.clamp(lengths, min=1)
 
@@ -53,8 +50,6 @@ class BiLSTMClassifier(nn.Module):
             enforce_sorted=False,
         )
         _, (h_n, _) = self.lstm(packed)
-        # h_n: (2, batch, hidden) -> [forward_final, backward_final]
         hidden = torch.cat([h_n[0], h_n[1]], dim=1)
         hidden = self.dropout(hidden)
-        logits = self.fc(hidden).squeeze(-1)
-        return logits
+        return self.fc(hidden).squeeze(-1)

@@ -1,7 +1,7 @@
 """
-Trening wybranego modelu: cnn | bilstm | cnn_bilstm
+Train a selected model: cnn | bilstm | cnn_bilstm
 
-Przykład:
+Example:
     python train.py --model cnn
 """
 
@@ -11,7 +11,6 @@ import argparse
 import json
 import random
 import time
-from pathlib import Path
 from typing import Dict, List, Tuple
 
 import numpy as np
@@ -23,10 +22,17 @@ from tqdm import tqdm
 from models import build_model, count_parameters
 from src.config import (
     BATCH_SIZE,
+    CNN_KERNEL_SIZES,
+    CNN_NUM_FILTERS,
+    DROPOUT,
     EARLY_STOPPING_PATIENCE,
+    EMBEDDING_DIM,
     LEARNING_RATE,
+    LSTM_HIDDEN_DIM,
+    MAX_LEN,
     MODEL_NAMES,
     NUM_EPOCHS,
+    PAD_IDX,
     RANDOM_SEED,
     RESULTS_DIR,
     TRAIN_CSV,
@@ -35,7 +41,7 @@ from src.config import (
 )
 from src.dataset import create_dataloader
 from src.metrics import compute_binary_metrics, plot_loss_curves, save_json
-from src.preprocessing import load_vocab
+from src.preprocessing import load_vocab, vocab_hash
 
 
 def set_seed(seed: int = RANDOM_SEED) -> None:
@@ -59,7 +65,7 @@ def evaluate_loader(
 ) -> Tuple[float, Dict[str, float], List[float], List[float]]:
     model.eval()
     total_loss = 0.0
-    n_batches = 0
+    total_examples = 0
     y_true: List[float] = []
     y_prob: List[float] = []
 
@@ -68,14 +74,15 @@ def evaluate_loader(
         y = y.to(device)
         logits = model(x)
         loss = criterion(logits, y)
-        total_loss += float(loss.item())
-        n_batches += 1
+        batch_size = int(x.size(0))
+        total_loss += float(loss.item()) * batch_size
+        total_examples += batch_size
 
         probs = torch.sigmoid(logits).detach().cpu().numpy().tolist()
         y_prob.extend(probs)
         y_true.extend(y.detach().cpu().numpy().tolist())
 
-    avg_loss = total_loss / max(n_batches, 1)
+    avg_loss = total_loss / max(total_examples, 1)
     metrics = compute_binary_metrics(y_true, y_prob)
     return avg_loss, metrics, y_true, y_prob
 
@@ -89,7 +96,7 @@ def train_one_epoch(
 ) -> float:
     model.train()
     total_loss = 0.0
-    n_batches = 0
+    total_examples = 0
 
     for x, y in tqdm(loader, desc="train", leave=False):
         x = x.to(device)
@@ -101,20 +108,21 @@ def train_one_epoch(
         loss.backward()
         optimizer.step()
 
-        total_loss += float(loss.item())
-        n_batches += 1
+        batch_size = int(x.size(0))
+        total_loss += float(loss.item()) * batch_size
+        total_examples += batch_size
 
-    return total_loss / max(n_batches, 1)
+    return total_loss / max(total_examples, 1)
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Trening modelu phishing URL")
+    parser = argparse.ArgumentParser(description="Train phishing URL model")
     parser.add_argument(
         "--model",
         type=str,
         required=True,
         choices=MODEL_NAMES,
-        help="Architektura: cnn | bilstm | cnn_bilstm",
+        help="Architecture: cnn | bilstm | cnn_bilstm",
     )
     parser.add_argument("--epochs", type=int, default=NUM_EPOCHS)
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
@@ -123,7 +131,7 @@ def parse_args() -> argparse.Namespace:
         "--patience",
         type=int,
         default=EARLY_STOPPING_PATIENCE,
-        help="Early stopping na podstawie val F1",
+        help="Early stopping patience on validation F1",
     )
     return parser.parse_args()
 
@@ -133,7 +141,7 @@ def main() -> int:
     set_seed(RANDOM_SEED)
 
     if not TRAIN_CSV.exists() or not VOCAB_PATH.exists():
-        print("Brak danych przetworzonych. Uruchom:")
+        print("Processed data missing. Run:")
         print("  python download_data.py")
         print("  python prepare_data.py")
         return 1
@@ -154,7 +162,7 @@ def main() -> int:
 
     model = build_model(args.model, vocab_size=len(vocab)).to(device)
     params = count_parameters(model)
-    print(f"Parametry: {params['trainable']:,} trainable / {params['total']:,} total")
+    print(f"Parameters: {params['trainable']:,} trainable / {params['total']:,} total")
 
     criterion = nn.BCEWithLogitsLoss()
     optimizer = Adam(model.parameters(), lr=args.lr)
@@ -169,6 +177,18 @@ def main() -> int:
         "val_f1": [],
         "val_recall": [],
         "val_accuracy": [],
+    }
+
+    model_config = {
+        "model_name": args.model,
+        "vocab_size": len(vocab),
+        "embedding_dim": EMBEDDING_DIM,
+        "cnn_num_filters": CNN_NUM_FILTERS,
+        "cnn_kernel_sizes": list(CNN_KERNEL_SIZES),
+        "lstm_hidden_dim": LSTM_HIDDEN_DIM,
+        "dropout": DROPOUT,
+        "pad_idx": PAD_IDX,
+        "max_len": MAX_LEN,
     }
 
     best_val_f1 = -1.0
@@ -203,26 +223,30 @@ def main() -> int:
             checkpoint = {
                 "model_name": args.model,
                 "model_state": model.state_dict(),
+                "vocab": vocab,
+                "vocab_hash": vocab_hash(vocab),
                 "vocab_size": len(vocab),
+                "model_config": model_config,
                 "best_val_f1": best_val_f1,
                 "epoch": epoch,
-                "config": {
+                "train_config": {
                     "batch_size": args.batch_size,
                     "lr": args.lr,
                     "epochs": args.epochs,
+                    "seed": RANDOM_SEED,
                 },
             }
             torch.save(checkpoint, best_path)
-            print(f"Zapisano najlepszy checkpoint: {best_path}")
+            print(f"Saved best checkpoint: {best_path}")
         else:
             patience_left -= 1
-            print(f"Brak poprawy F1. Patience: {patience_left}")
+            print(f"No F1 improvement. Patience: {patience_left}")
             if patience_left <= 0:
                 print("Early stopping.")
                 break
 
     elapsed = time.perf_counter() - start
-    print(f"\nCzas treningu: {elapsed:.1f} s")
+    print(f"\nTraining time: {elapsed:.1f} s")
 
     save_json(history, out_dir / "history.json")
     plot_loss_curves(
@@ -242,10 +266,11 @@ def main() -> int:
         "batch_size": args.batch_size,
         "learning_rate": args.lr,
         "seed": RANDOM_SEED,
+        "vocab_hash": vocab_hash(vocab),
     }
     save_json(run_info, out_dir / "train_info.json")
     print(json.dumps(run_info, indent=2))
-    print(f"Gotowe. Następnie: python evaluate.py --model {args.model}")
+    print(f"Done. Next: python evaluate.py --model {args.model}")
     return 0
 
 

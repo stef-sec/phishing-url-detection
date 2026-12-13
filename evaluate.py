@@ -1,23 +1,21 @@
 """
-Ewaluacja wytrenowanego modelu na zbiorze testowym.
+Evaluate a trained model on the held-out test set.
 
-Przykład:
+Example:
     python evaluate.py --model cnn
 """
 
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 
-import torch
 import torch.nn as nn
 
 from models import build_model
+from src.checkpoint_utils import load_checkpoint, verify_checkpoint_vocab
 from src.config import BATCH_SIZE, MODEL_NAMES, RESULTS_DIR, TEST_CSV
 from src.dataset import create_dataloader
 from src.metrics import (
-    compute_binary_metrics,
     confusion_counts,
     plot_confusion_matrix,
     plot_roc_curve,
@@ -28,13 +26,8 @@ from train import evaluate_loader, get_device
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Ewaluacja modelu na teście")
-    parser.add_argument(
-        "--model",
-        type=str,
-        required=True,
-        choices=MODEL_NAMES,
-    )
+    parser = argparse.ArgumentParser(description="Evaluate model on test set")
+    parser.add_argument("--model", type=str, required=True, choices=MODEL_NAMES)
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     return parser.parse_args()
 
@@ -45,16 +38,17 @@ def main() -> int:
     ckpt_path = out_dir / "best_model.pt"
 
     if not ckpt_path.exists():
-        print(f"Brak checkpointu: {ckpt_path}")
-        print(f"Najpierw: python train.py --model {args.model}")
+        print(f"Missing checkpoint: {ckpt_path}")
+        print(f"Train first: python train.py --model {args.model}")
         return 1
     if not TEST_CSV.exists():
-        print("Brak test.csv — uruchom python prepare_data.py")
+        print("Missing test.csv — run: python prepare_data.py")
         return 1
 
     device = get_device()
     vocab = load_vocab()
-    checkpoint = torch.load(ckpt_path, map_location=device, weights_only=False)
+    checkpoint = load_checkpoint(ckpt_path, map_location=device)
+    verify_checkpoint_vocab(checkpoint, vocab)
 
     model = build_model(args.model, vocab_size=checkpoint["vocab_size"]).to(device)
     model.load_state_dict(checkpoint["model_state"])
@@ -75,9 +69,7 @@ def main() -> int:
     print(f"test_loss: {test_loss:.4f}")
     for key, value in metrics.items():
         print(f"{key}: {value:.4f}")
-    print(
-        f"Confusion: TN={cm['tn']} FP={cm['fp']} FN={cm['fn']} TP={cm['tp']}"
-    )
+    print(f"Confusion: TN={cm['tn']} FP={cm['fp']} FN={cm['fn']} TP={cm['tp']}")
 
     results = {
         "model": args.model,
@@ -100,7 +92,7 @@ def main() -> int:
         out_dir / "roc_curve.png",
         title=f"{args.model} — ROC (test)",
     )
-    print(f"Zapisano wyniki w: {out_dir}")
+    print(f"Saved results to: {out_dir}")
     return 0
 
 

@@ -24,81 +24,60 @@ Expected local files:
 - `data/processed/train.csv`, `val.csv`, `test.csv` (gitignored)
 - `data/processed/vocab.json`, `meta.json` (gitignored)
 - `data/sample_urls.csv` (small Moodle example, committed)
+- `data/sample_output.csv` (example inference output, committed)
 
-ZIP URL used by the project:
+ZIP URL:
 
 - `https://archive.ics.uci.edu/static/public/967/phiusiil+phishing+url+dataset.zip`
 
-## What we use from this dataset
-
-The CSV has **56 columns** (URL + many engineered webpage/URL features + label).
-
-For this project we use **only**:
+## Columns used
 
 | Column | Role |
 |--------|------|
 | `URL` | input string (character sequence) |
 | `label` | class label |
 
-All other feature columns (`URLLength`, `IsHTTPS`, HTML-related fields, etc.) are **ignored**, because the models classify the URL string itself, not handcrafted features.
+All other PhiUSIIL feature columns are ignored.
 
-## Original labels vs project labels
+## Label remapping
 
 | PhiUSIIL original | Meaning | Project label |
 |-------------------|---------|---------------|
 | `1` | legitimate | `0` |
 | `0` | phishing | `1` |
 
-Remap rule: `project_label = 1 - original_label`.
+`project_label = 1 - original_label`
 
-## Stage 1 audit summary (local check)
+## Preprocessing (current)
 
-Checked on the official UCI CSV:
+1. Drop missing URL/label **before** string conversion (avoids `"nan"` strings)
+2. `normalize_url`: strip + lowercase
+3. Remove empty / literal `nan` URLs
+4. Remap labels
+5. Near-duplicate key: lowercase, drop `http(s)://`, drop leading `www.`, drop trailing `/`
+6. Remove keys with conflicting labels (logged by `prepare_data.py`)
+7. Deduplicate by near-duplicate key
+8. Stratified split **70/15/15**, `seed=42`
+9. Character vocabulary from **train only**
+10. Encode + pad/truncate to `max_len=200`
+
+## Current prepared sizes (after near-dedupe)
+
+From a local `prepare_data.py` run:
 
 | Check | Result |
 |-------|--------|
-| Rows | 235,795 |
-| Missing URL / label | 0 |
-| Empty URL strings | 0 |
-| Original class counts | legitimate (`1`): 134,850 · phishing (`0`): 100,945 |
-| Exact duplicate URLs | 425 |
-| Unique URLs | 235,370 |
-| Conflicting labels for same URL | 0 |
-| After exact URL dedupe | 235,370 rows (phishing 100,520 · legitimate 134,850) |
+| Raw rows | 235,795 |
+| Conflicting near-duplicate keys removed | 43 keys (86 rows) |
+| Clean rows | **231,747** |
+| Legitimate (`0`) | 134,807 |
+| Phishing (`1`) | 96,940 |
+| Train | **162,222** |
+| Val | **34,762** |
+| Test | **34,763** |
+| Vocab size (with pad/unk) | **61** |
 
-### URL length distribution
-
-| Stat | Value |
-|------|-------|
-| min | 14 |
-| median (50%) | 28 |
-| 90% | 50 |
-| 95% | 74 |
-| 99% | 144 |
-| max | 6097 |
-| URLs longer than 200 | 1,427 (~0.6%) |
-
-**Recommended `max_len` for character sequences:** `200`  
-(covers ~99.4% of URLs; longer URLs are truncated)
-
-### Domains (approximate)
-
-- ~220k unique domains
-- Some domains repeat often (e.g. `ipfs.io`, `docs.google.com`)
-- **Limitation:** a random URL-level split may put similar domains into both train and test (domain leakage). For this course project we use a stratified URL split and discuss this limitation in the report.
-
-## Preprocessing (implemented)
-
-Implemented in `src/preprocessing.py` / `prepare_data.py`:
-
-1. Load CSV, keep `URL` + `label`
-2. Drop missing/empty/invalid rows
-3. Drop exact duplicate URLs
-4. Remap labels to `0=legitimate`, `1=phishing`
-5. Analyze class balance
-6. Stratified split **70% / 15% / 15%**, `random_seed=42`
-7. Build character vocabulary from the **training** split only
-8. Encode characters → integers, pad/truncate to `max_len=200` (in `UrlDataset`)
+Exact counts are also stored in `data/processed/meta.json` after you run `prepare_data.py`.
 
 ## Citation
 
@@ -106,5 +85,3 @@ Implemented in `src/preprocessing.py` / `prepare_data.py`:
 Prasad, A. & Chandra, S. (2024). PhiUSIIL Phishing URL Dataset.
 UCI Machine Learning Repository. https://doi.org/10.24432/C5B30F
 ```
-
-Also cite the paper DOI above in the university report.

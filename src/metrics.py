@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Dict, Iterable, List, Tuple
+from typing import Dict, Iterable, List
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -136,12 +136,19 @@ def plot_loss_curves(
     output_path: Path,
     title: str = "Training curves",
 ) -> None:
+    epochs = list(range(1, len(history["train_loss"]) + 1))
     fig, ax = plt.subplots(figsize=(6, 4))
-    ax.plot(history["train_loss"], label="train_loss")
-    ax.plot(history["val_loss"], label="val_loss")
+    ax.plot(epochs, history["train_loss"], label="train_loss")
+    ax.plot(epochs, history["val_loss"], label="val_loss")
     if "val_f1" in history:
         ax2 = ax.twinx()
-        ax2.plot(history["val_f1"], label="val_f1", color="green", linestyle="--")
+        ax2.plot(
+            epochs,
+            history["val_f1"],
+            label="val_f1",
+            color="green",
+            linestyle="--",
+        )
         ax2.set_ylabel("Val F1")
         lines1, labels1 = ax.get_legend_handles_labels()
         lines2, labels2 = ax2.get_legend_handles_labels()

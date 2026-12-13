@@ -92,7 +92,7 @@ Potrafisz:
 
 ### A. Start środowiska (zawsze)
 ```powershell
-cd C:\Users\Aleksandr\Desktop\phishing-url-detection
+cd <ścieżka-do-repo>/phishing-url-detection
 .\.venv\Scripts\activate
 python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 ```
@@ -282,13 +282,22 @@ wzór: `project_label = 1 - original_label`
 
 ## 10. Wyniki — jak je interpretować na obronie
 
-Wyniki na PhiUSIIL są bardzo wysokie (ok. 0.998 accuracy / F1).  
+Aktualne wyniki testowe (po `run_all.ps1`, źródło: `results/comparison_table.md`):
+
+| Model | Acc | Recall | F1 | FN | Czas |
+|-------|-----|--------|----|----|------|
+| CNN | 0.9990 | 0.9976 | 0.9988 | 35 | ~101 s |
+| BiLSTM | 0.9991 | 0.9978 | 0.9989 | 32 | ~428 s |
+| CNN+BiLSTM | 0.9991 | 0.9980 | 0.9990 | 29 | ~558 s |
+| Baseline | 0.9976 | 0.9944 | 0.9972 | 82 | ~18 s |
+
 To można powiedzieć tak:
 
-> „Na tym zbiorze wszystkie trzy modele osiągają podobną jakość.  
-> CNN jest najlepszym kompromisem praktycznym, bo uczy się najszybciej.  
-> Hybryda nie daje wyraźnej poprawy jakości, a jest wolniejsza i większa.  
-> Wysokie metryki trzeba interpretować ostrożnie: możliwy jest domain leakage przy splocie URL-level, a detekcja tylko po URL nie gwarantuje bezpieczeństwa strony.”
+> „Na tym zbiorze wszystkie trzy modele neuronowe osiągają podobną jakość.  
+> Najlepszy recall ma hybryda (FN=29), ale CNN jest najlepszym kompromisem praktycznym, bo uczy się najszybciej.  
+> Hybryda daje tylko niewielką poprawę, a jest wolniejsza i większa.  
+> Baseline TF-IDF jest mocny, lecz słabszy w recall.  
+> Wysokie metryki trzeba interpretować ostrożnie: możliwy jest domain leakage, a detekcja tylko po URL nie gwarantuje bezpieczeństwa strony.”
 
 ---
 

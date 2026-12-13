@@ -2,39 +2,55 @@
   "models": [
     {
       "model": "cnn",
-      "accuracy": 0.9980456579618195,
-      "precision": 0.9997336352134247,
-      "recall": 0.995689083432816,
-      "f1": 0.9977072603422495,
-      "roc_auc": 0.9989726417159803,
-      "fp": 4,
-      "fn": 65,
-      "training_seconds": 111.58086450000155,
-      "trainable_params": 103361
+      "accuracy": 0.9989931824065817,
+      "precision": 1.0,
+      "recall": 0.9975930128601884,
+      "f1": 0.9987950562880848,
+      "roc_auc": 0.9992752886396797,
+      "fp": 0,
+      "fn": 35,
+      "training_seconds": 100.83693830000084,
+      "trainable_params": 102977,
+      "epochs_ran": 4
     },
     {
       "model": "bilstm",
-      "accuracy": 0.9979323627712003,
+      "accuracy": 0.9990794810574462,
       "precision": 1.0,
-      "recall": 0.9951585090860857,
-      "f1": 0.9975733803144633,
-      "roc_auc": 0.9988736868986563,
+      "recall": 0.9977993260436009,
+      "f1": 0.9988984509466438,
+      "roc_auc": 0.9994634959418986,
       "fp": 0,
-      "fn": 73,
-      "training_seconds": 128.69124569999985,
-      "trainable_params": 70977
+      "fn": 32,
+      "training_seconds": 428.13040759999967,
+      "trainable_params": 70593,
+      "epochs_ran": 10
     },
     {
       "model": "cnn_bilstm",
-      "accuracy": 0.9981589531524386,
-      "precision": 0.9998002530128504,
-      "recall": 0.9958880488128399,
-      "f1": 0.9978403163105958,
-      "roc_auc": 0.9989608875322189,
-      "fp": 3,
-      "fn": 62,
-      "training_seconds": 545.2031324,
-      "trainable_params": 333505
+      "accuracy": 0.9991370134913558,
+      "precision": 0.9999310962585268,
+      "recall": 0.9980056392270132,
+      "f1": 0.9989674399394232,
+      "roc_auc": 0.9994895188951092,
+      "fp": 1,
+      "fn": 29,
+      "training_seconds": 558.2676596000001,
+      "trainable_params": 333121,
+      "epochs_ran": 9
+    },
+    {
+      "model": "baseline",
+      "accuracy": 0.9976411702097058,
+      "precision": 1.0,
+      "recall": 0.9943607729867272,
+      "f1": 0.9971724137931034,
+      "roc_auc": 0.9991376614973015,
+      "fp": 0,
+      "fn": 82,
+      "training_seconds": 18.21571210000002,
+      "trainable_params": 100001,
+      "epochs_ran": 1
     }
   ]
 }

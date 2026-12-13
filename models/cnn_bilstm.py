@@ -1,8 +1,8 @@
 """
-Hybryda CNN + BiLSTM.
+Hybrid CNN + BiLSTM.
 
-1) CNN wyciąga lokalne wzorce znaków
-2) BiLSTM modeluje zależności między tymi wzorcami w sekwencji
+1) CNN extracts local character patterns
+2) BiLSTM models dependencies among those patterns along the URL
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ class CNNBiLSTMClassifier(nn.Module):
                     in_channels=embedding_dim,
                     out_channels=num_filters,
                     kernel_size=k,
-                    padding=k // 2,  # zachowujemy zbliżoną długość sekwencji
+                    padding=k // 2,
                 )
                 for k in kernel_sizes
             ]
@@ -57,23 +57,20 @@ class CNNBiLSTMClassifier(nn.Module):
         self.fc = nn.Linear(hidden_dim * 2, 1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # x: (batch, seq_len)
         lengths = (x != self.pad_idx).sum(dim=1).cpu()
         lengths = torch.clamp(lengths, min=1)
 
-        emb = self.embedding(x)  # (B, L, E)
-        emb_t = emb.transpose(1, 2)  # (B, E, L)
+        emb = self.embedding(x)
+        emb_t = emb.transpose(1, 2)
 
         conv_outs = []
         target_len = emb_t.shape[-1]
         for conv in self.convs:
             h = F.relu(conv(emb_t))
-            # Ujednolicenie długości po odd/even kernelach
             if h.shape[-1] != target_len:
                 h = F.adaptive_avg_pool1d(h, target_len)
             conv_outs.append(h)
 
-        # (B, filters*K, L) -> (B, L, filters*K)
         features = torch.cat(conv_outs, dim=1).transpose(1, 2)
         features = self.dropout(features)
 
@@ -86,5 +83,4 @@ class CNNBiLSTMClassifier(nn.Module):
         _, (h_n, _) = self.lstm(packed)
         hidden = torch.cat([h_n[0], h_n[1]], dim=1)
         hidden = self.dropout(hidden)
-        logits = self.fc(hidden).squeeze(-1)
-        return logits
+        return self.fc(hidden).squeeze(-1)

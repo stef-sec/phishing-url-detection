@@ -1,0 +1,17 @@
+{
+  "model": "baseline",
+  "test_loss": null,
+  "metrics": {
+    "accuracy": 0.9976411702097058,
+    "precision": 1.0,
+    "recall": 0.9943607729867272,
+    "f1": 0.9971724137931034,
+    "roc_auc": 0.9991376614973015
+  },
+  "confusion": {
+    "tn": 20222,
+    "fp": 0,
+    "fn": 82,
+    "tp": 14459
+  }
+}

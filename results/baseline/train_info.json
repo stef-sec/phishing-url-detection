@@ -1,0 +1,13 @@
+{
+  "model": "baseline",
+  "device": "cpu",
+  "gpu_name": null,
+  "trainable_params": 100001,
+  "epochs_ran": 1,
+  "best_val_f1": null,
+  "training_seconds": 18.21571210000002,
+  "batch_size": null,
+  "learning_rate": null,
+  "seed": 42,
+  "description": "TF-IDF char 3-5 grams + LogisticRegression"
+}
